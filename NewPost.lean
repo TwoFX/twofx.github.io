@@ -5,13 +5,14 @@ This automates the "Writing a new post" section of the README:
 1. creates `Blog/Posts/<Module>.lean` with the `#doc (Post)` header and the
    `%%%` metadata block,
 2. if the post will contain Lean code, creates `examples/<dir>/` with a
-   `lean-toolchain`, a require of the SubVerso version matching the site's
-   Verso, and an anchored sample file,
+   `lean-toolchain`, a compatible SubVerso revision, and an anchored sample
+   file,
 3. imports the module in `Blog.lean` and adds it to the `site` definition in
    `Main.lean`,
 4. if a custom URL slug is chosen, records it in `postSlugs` in `Main.lean`.
 -/
 import Std.Time
+import Lean.Data.Json
 
 open Std.Time
 
@@ -202,38 +203,65 @@ def postContent (title : String) (date : Date) (authors : List String)
     out := out ++ "Write your post here.\n"
   pure out
 
+/-- Extract the release tag from a pinned stable Lean toolchain.
+
+Elan accepts both `leanprover/lean4:vX.Y.Z` and `leanprover/lean4:X.Y.Z`, so
+accept both spellings but return the canonical tag with its leading `v`.
+Aliases such as `stable` deliberately do not match: they do not identify a
+specific Verso release. -/
+def stableLeanRelease? (toolchain : String) : Option String := do
+  let version ← match toolchain.splitOn ":" with
+    | [version] => some version
+    | [_origin, version] => some version
+    | _ => none
+  let version := if version.startsWith "v" then (version.drop 1).toString else version
+  let [major, minor, patch] := version.splitOn "." | none
+  guard (major == "4")
+  guard minor.toNat?.isSome
+  guard patch.toNat?.isSome
+  pure s!"v{version}"
+
+/-- Look up the commit to which Lake resolved a package in its manifest. -/
+def resolvedPackageRev (package : String) : IO String := do
+  let manifestFile : System.FilePath := ⟨"lake-manifest.json"⟩
+  let src ← IO.FS.readFile manifestFile
+  match do
+      let json ← Lean.Json.parse src
+      let packages ← (← json.getObjVal? "packages").getArr?
+      for packageJson in packages do
+        let name ← packageJson.getObjValAs? String "name"
+        if name == package then
+          return (← packageJson.getObjValAs? String "rev")
+      throw s!"package {package} is not present"
+    with
+    | .ok rev => pure rev
+    | .error err =>
+      throw (IO.userError s!"could not determine the resolved {package} revision from \
+        {manifestFile}: {err}; run `lake update` and try again")
+
 /--
-The SubVerso revision for a new example project. SubVerso publishes a
-`verso-vX.Y.Z` tag for every Verso tag `vX.Y.Z`, and the example projects
-must use exactly the SubVerso version corresponding to the site's Verso —
-the data format is an implementation detail with no compatibility guarantees
-between versions. New posts are assumed to use a Lean version with the
-module system (≥ 4.25), so they can use this tag directly; only projects on
-older Leans need its demodulized `no-modules/<commit>` twin (see "Updating
+The SubVerso revision for a new example project.
+
+Stable Lean releases have matching Verso tags, and SubVerso publishes a
+`verso-vX.Y.Z` tag for each of them. Nightlies have no corresponding version
+tag, so use the exact SubVerso commit resolved by the site's Verso dependency.
+New posts are assumed to use a Lean version with the module system (≥ 4.25);
+older Leans need the demodulized `no-modules/<commit>` twin (see "Updating
 Verso" in the README).
 -/
-def subversoRevForNewProject : IO String := do
-  let src ← IO.FS.readFile ⟨"lakefile.toml"⟩
-  let mut inVerso := false
-  for line in src.splitOn "\n" do
-    let line := strip line
-    if line.startsWith "[[" then
-      inVerso := false
-    else if line == "name = \"verso\"" then
-      inVerso := true
-    else if inVerso && line.startsWith "rev = " then
-      match line.splitOn "\"" with
-      | _ :: tag :: _ =>
-        unless tag.startsWith "v" do
-          throw (IO.userError s!"the verso rev \"{tag}\" in lakefile.toml is not a version tag; \
-            the site must be on a tagged Verso release so that the example project can use \
-            the corresponding subverso tag")
-        return s!"verso-{tag}"
-      | _ => pure ()
-  throw (IO.userError "could not find the verso require's rev in lakefile.toml")
+def subversoRevForNewProject (toolchain : String) : IO String := do
+  if let some release := stableLeanRelease? toolchain then
+    return s!"verso-{release}"
+  let version := toolchain.splitOn ":" |>.getLast!
+  if version.startsWith "nightly-" then
+    resolvedPackageRev "subverso"
+  else
+    throw (IO.userError s!"cannot determine a Verso release for Lean toolchain \
+      \"{toolchain}\"; use a pinned release such as leanprover/lean4:v4.31.0 or a \
+      pinned nightly such as leanprover/lean4:nightly-2026-07-12")
 
 def exampleLakefile (mod subversoRev : String) : String :=
-  s!"name = \"examples\"\ndefaultTargets = [\"{mod}\"]\n\n[[require]]\nname = \"subverso\"\ngit = \"https://github.com/leanprover/subverso\"\n# The SubVerso version corresponding to the site's Verso tag (see \"Updating\n# Verso\" in the README).\nrev = \"{subversoRev}\"\n\n[[lean_lib]]\nname = \"{mod}\"\n"
+  s!"name = \"examples\"\ndefaultTargets = [\"{mod}\"]\n\n[[require]]\nname = \"subverso\"\ngit = \"https://github.com/leanprover/subverso\"\n# The SubVerso revision compatible with this example's Lean toolchain (see\n# \"Updating Lean/Verso\" in the README).\nrev = \"{subversoRev}\"\n\n[[lean_lib]]\nname = \"{mod}\"\n"
 
 def exampleModuleContent (title : String) (date : Date) : String :=
   s!"/-\nCode for the blog post \"{title}\" ({date.toIsoString}).\n-/\n\n-- ANCHOR: hello\ndef hello := \"world\"\n-- ANCHOR_END: hello\n"
@@ -333,9 +361,10 @@ def main : IO UInt32 := do
   IO.println ""
 
   if let some dir := exampleDir? then
+    let subversoRev ← subversoRevForNewProject toolchain
     IO.FS.createDirAll ⟨s!"examples/{dir}"⟩
     IO.FS.writeFile ⟨s!"examples/{dir}/lean-toolchain"⟩ (toolchain ++ "\n")
-    IO.FS.writeFile ⟨s!"examples/{dir}/lakefile.toml"⟩ (exampleLakefile modName (← subversoRevForNewProject))
+    IO.FS.writeFile ⟨s!"examples/{dir}/lakefile.toml"⟩ (exampleLakefile modName subversoRev)
     IO.FS.writeFile ⟨s!"examples/{dir}/{modName}.lean"⟩ (exampleModuleContent title date)
     IO.println s!"Created examples/{dir}/ (lean-toolchain, lakefile.toml, {modName}.lean)."
     if ← askYesNo "Generate its lake-manifest.json now (runs elan/lake, may download a toolchain)?" true then
