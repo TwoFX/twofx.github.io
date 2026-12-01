@@ -55,6 +55,10 @@ Two things to know when touching the example projects:
   Projects whose Lean predates the module system (< 4.25) can't build that
   version directly, so they pin its automatically demodulized twin, tagged
   `no-modules/<commit>` after the commit that `verso-vX.Y.Z` points to.
+  Currently, the pre-module projects pin `no-modules/dba6af6…`, one commit
+  past `verso-v4.36.0`: it fixes an extraction failure on old Leans and only
+  touches the highlighter, not the data format. Go back to the plain twin
+  of the Verso tag on the next update.
 * Always use `lake update --keep-toolchain` in the example projects —
   a plain `lake update` overwrites `lean-toolchain` with SubVerso's, which
   would defeat the whole point of per-post toolchains.
@@ -106,7 +110,9 @@ below — including the example project and its `lake-manifest.json`, and a
 1. Set the new tag under the `verso` require in the root `lakefile.toml`
    (`rev = "vX.Y.Z"`) and run a plain `lake update` — here (and only here)
    the toolchain rewrite is what we want: it updates `lean-toolchain` to the
-   Lean version Verso is built against.
+   Lean version Verso is built against. When moving off a nightly, Lake may
+   not rewrite it; in that case, copy `.lake/packages/verso/lean-toolchain`
+   over `lean-toolchain` and run `lake update` again.
 2. Repin `subverso` in every `examples/*/lakefile.toml` to the corresponding
    SubVerso tag: `rev = "verso-vX.Y.Z"` for projects on a module-system Lean
    (≥ 4.25). Projects on an older Lean need the demodulized twin instead:

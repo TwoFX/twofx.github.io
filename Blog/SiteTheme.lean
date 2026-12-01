@@ -1,6 +1,4 @@
 import VersoBlog
-import Verso.Output.Html.KaTeX
-import Verso.Code.Highlighted.WebAssets
 
 open Verso Doc Genre Blog Template
 open Verso.Output Html
@@ -95,31 +93,6 @@ def postEntry (post : BlogPost) : TemplateM Html := do
     </li>
   }}
 
-/--
-The contents of `<head>` that are needed for the site to work. This is a copy
-of `Verso.Genre.Blog.Template.builtinHeader` that self-hosts KaTeX and
-marked.js (via the theme's CSS/JS files) instead of loading them from a CDN,
-so that the generated site is fully self-contained.
--/
-def selfContainedHeader : TemplateM Html := do
-  let siteRoot := String.join ((← currentPath).toList.map fun _ => "../") ++ "./"
-  let mut out := .empty
-  out := out ++ {{<base href={{siteRoot}}/>}}
-  out := out ++ {{<style>{{«verso-vars.css»}}</style>}}
-  for style in (← read).builtInStyles do
-    out := out ++ {{<style>"\n"{{.text false style}}"\n"</style>"\n"}}
-  for script in (← read).builtInScripts do
-    out := out ++ {{<script>"\n"{{.text false script}}"\n"</script>"\n"}}
-  for js in (← read).jsFiles do
-    out := out ++ {{<script src=s!"-verso-data/{js}"></script>}}
-  for css in (← read).cssFiles do
-    out := out ++ {{<link rel="stylesheet" href=s!"-verso-data/{css}"/>}}
-  for style in (← get).headerCss do
-    out := out ++ {{<style>"\n"{{.text false style}}"\n"</style>"\n"}}
-  for script in (← get).headerJs do
-    out := out ++ {{<script>"\n"{{.text false script}}"\n"</script>"\n"}}
-  pure out
-
 def primary : Template := do
   let path ← currentPath
   let titleStr : String ← param "title"
@@ -151,7 +124,7 @@ def primary : Template := do
         <title>{{pageTitle}}</title>
         <link rel="me" href="https://hachyderm.io/@juhi"/>
         <link rel="alternate" type="application/atom+xml" title={{siteName}} href=s!"{siteUrl}/feed.xml"/>
-        {{← selfContainedHeader}}
+        {{← builtinHeader}}
       </head>
       <body>
         <header class="site-header">
@@ -320,14 +293,7 @@ def baseTheme : Theme where
   postTemplate := post
   categoryTemplate := category
   archiveEntryTemplate := archiveEntry
-  cssFiles := #[
-    ("style.css", include_str "../static-src/style.css"),
-    ("katex/katex.min.css", Verso.Output.Html.katex.css)
-  ]
-  jsFiles := #[
-    ("katex/katex.min.js", Verso.Output.Html.katex.js, false),
-    ("marked.umd.min.js", Verso.Code.Highlighted.WebAssets.marked, false)
-  ]
+  cssFiles := #[("style.css", include_str "../static-src/style.css")]
 
 def theme : Theme :=
   baseTheme

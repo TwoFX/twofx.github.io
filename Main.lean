@@ -156,9 +156,8 @@ a { color: #2f7bbd; }
 # The generator
 
 This is `Verso.Genre.Blog.blogMain`, adapted to
-* use a custom `postName` function for stable URLs,
-* write the extra output files described above, and
-* self-host the KaTeX fonts (the CSS and JS are part of the theme).
+* use a custom `postName` function for stable URLs, and
+* write the extra output files described above.
 -/
 
 open Template in
@@ -175,7 +174,7 @@ def generateSite (theme : Theme) (siteToGen : Site) (options : List String)
       xref := xref,
       dir := cfg.destination,
       config := cfg,
-      header := Html.doctype,
+      header := Verso.Output.Html.doctype,
       linkTargets := linkTargets,
       components := components,
       extraParams := extraParams
@@ -184,7 +183,6 @@ def generateSite (theme : Theme) (siteToGen : Site) (options : List String)
 
     -- Verso's supporting data (hover info, JS, CSS)
     FS.ensureDir (cfg.destination.join "-verso-data")
-    FS.ensureDir (cfg.destination.join "-verso-data" |>.join "katex" |>.join "fonts")
     IO.FS.writeFile (cfg.destination.join "-verso-docs.json") (toString st.dedup.docJson)
     for (name, content, srcMap?) in xref.jsFiles do
       IO.FS.writeFile (cfg.destination.join "-verso-data" |>.join name) content
@@ -194,8 +192,7 @@ def generateSite (theme : Theme) (siteToGen : Site) (options : List String)
       IO.FS.writeFile (cfg.destination.join "-verso-data" |>.join name) content
     for (name, content) in theme.cssFiles ++ xref.cssFiles do
       IO.FS.writeFile (cfg.destination.join "-verso-data" |>.join name) content
-    for (name, contents) in Verso.Output.Html.katexFonts do
-      IO.FS.writeBinFile (cfg.destination.join "-verso-data" |>.join name) contents
+    Verso.Output.Html.writeKaTeX (cfg.destination / "-verso-data" / "katex")
 
     -- Extra outputs for URL stability and deployment
     let posts := postInfos siteToGen

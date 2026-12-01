@@ -4,10 +4,12 @@ defaultTargets = ["Iterators"]
 [[require]]
 name = "subverso"
 git = "https://github.com/leanprover/subverso"
-# The demodulized twin of SubVerso `verso-v4.31.0`, the SubVerso version
-# corresponding to the site's Verso tag; this project's Lean predates the
-# module system (see "Updating Verso" in the README).
-rev = "no-modules/0bd508e8362f56d4a05cbf63614d4c97db954041"
+# The demodulized twin of SubVerso `verso-v4.36.0` plus its only successor,
+# dba6af6, which fixes highlighting on pre-module Leans (it only changes
+# Highlighting/Code.lean, so the data format still matches the site's Verso
+# tag); this project's Lean predates the module system (see "Updating Verso"
+# in the README).
+rev = "no-modules/dba6af677b1b81adcbd98f001375dd05393b909f"
 
 [[lean_lib]]
 name = "Iterators"
