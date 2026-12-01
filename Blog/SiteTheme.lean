@@ -1,7 +1,7 @@
 import VersoBlog
 
 open Verso Doc Genre Blog Template
-open Verso.Output Html
+open Lean (Html)
 
 namespace Blog.SiteTheme
 
@@ -66,11 +66,11 @@ def allTags (posts : Array BlogPost) : Array Post.Category :=
 
 def tagLinks (cats : List Post.Category) : Html :=
   if cats.isEmpty then .empty
-  else {{
+  else html%{
     <span class="post-tags">
-      {{cats.toArray.map fun c => {{<a class="tag" href=s!"tags/#{c.slug}">{{c.name}}</a>" "}}}}
+      {... cats.map fun c => html%{<a class="tag" href={s!"tags/#{c.slug}"}>{c.name}</a>{" "}}}
     </span>
-  }}
+  }
 
 /-- A single entry in a list of posts. -/
 def postEntry (post : BlogPost) : TemplateM Html := do
@@ -78,20 +78,19 @@ def postEntry (post : BlogPost) : TemplateM Html := do
   let url := s!"blog/{name}/"
   let metaHtml : Html :=
     match post.contents.metadata with
-    | .some md => {{
+    | .some md => html%{
         <p class="post-entry-meta">
-          <time class="post-date">{{formatDate md.date}}</time>
-          " · " {{s!"{readMinutes post} minute read "}}
-          {{tagLinks md.categories}}
+          <time class="post-date">{formatDate md.date}</time> · {s!"{readMinutes post} minute read "}
+          {tagLinks md.categories}
         </p>
-      }}
+      }
     | .none => .empty
-  pure {{
+  pure html%{
     <li class="post-entry">
-      <h3 class="post-entry-title"><a href={{url}}>{{post.contents.titleString}}</a></h3>
-      {{metaHtml}}
+      <h3 class="post-entry-title"><a href={url}>{post.contents.titleString}</a></h3>
+      {metaHtml}
     </li>
-  }}
+  }
 
 def primary : Template := do
   let path ← currentPath
@@ -106,69 +105,60 @@ def primary : Template := do
     | .none => Html.empty
     | .some ⟨cats⟩ =>
       if cats.isEmpty then Html.empty
-      else {{
+      else html%{
         <p class="category-list">
-          "Tags: "
-          {{cats.map fun (target, cat) => {{<a href={{target}}>{{Post.Category.name cat}}</a>" "}}}}
+          Tags: {... cats.map fun (target, cat) => html%{<a href={target}>{Post.Category.name cat}</a>{" "}}}
         </p>
-      }}
-  return {{
+      }
+  return html%{
     <html lang="en">
       <head>
         <meta charset="utf-8"/>
         <meta name="viewport" content="width=device-width, initial-scale=1"/>
         <meta name="color-scheme" content="light dark"/>
-        <meta name="description" content={{siteDescription}}/>
+        <meta name="description" content={siteDescription}/>
         <!-- Stop favicon requests -->
         <link rel="icon" href="data:,"/>
-        <title>{{pageTitle}}</title>
+        <title>{pageTitle}</title>
         <link rel="me" href="https://hachyderm.io/@juhi"/>
-        <link rel="alternate" type="application/atom+xml" title={{siteName}} href=s!"{siteUrl}/feed.xml"/>
-        {{← builtinHeader}}
+        <link rel="alternate" type="application/atom+xml" title={siteName} href={s!"{siteUrl}/feed.xml"}/>
+        {← builtinHeader}
       </head>
       <body>
         <header class="site-header">
           <div class="site-header-inner">
-            <a class="site-title" href=".">{{siteName}}</a>
+            <a class="site-title" href=".">{siteName}</a>
             <nav class="site-nav">
-              <a href="posts/">"Posts"</a>
-              <a href="tags/">"Tags"</a>
-              <a href="now/">"Now"</a>
+              <a href="posts/">Posts</a>
+              <a href="tags/">Tags</a>
+              <a href="now/">Now</a>
             </nav>
           </div>
         </header>
         <main>
-          {{← param "content"}}
-          {{postList}}
-          {{catList}}
+          {← param "content"}
+          {postList}
+          {catList}
         </main>
         <footer class="site-footer">
           <p>
-            <a href="https://github.com/TwoFX">"GitHub"</a>
-            " · "
-            <a rel="me" href="https://hachyderm.io/@juhi">"Mastodon"</a>
-            " · "
-            <a href=s!"{siteUrl}/feed.xml">"Feed"</a>
+            <a href="https://github.com/TwoFX">GitHub</a> · <a rel="me" href="https://hachyderm.io/@juhi">Mastodon</a> · <a href={s!"{siteUrl}/feed.xml"}>Feed</a>
           </p>
           <p>
-            "© Julia Markus Himmel. Built with "
-            <a href="https://lean-lang.org/">"Lean"</a>
-            " and "
-            <a href="https://verso.lean-lang.org/">"Verso"</a>
-            "."
+            © Julia Markus Himmel. Built with <a href="https://lean-lang.org/">Lean</a> and <a href="https://verso.lean-lang.org/">Verso</a>.
           </p>
         </footer>
       </body>
     </html>
-  }}
+  }
 
 def page : Template := do
-  pure {{
+  pure html%{
     <article class="page">
-      <h1 class="page-title">{{← param "title"}}</h1>
-      {{← param "content"}}
+      <h1 class="page-title">{← param "title"}</h1>
+      {← param "content"}
     </article>
-  }}
+  }
 
 def post : Template := do
   let metaHtml : Html ←
@@ -177,31 +167,31 @@ def post : Template := do
     | .some (md : Post.PartMetadata) => do
       let readTime : Html :=
         match (← param? (α := String) "readtime") with
-        | .some mins => {{ " · " {{s!"{mins} minute read "}} }}
+        | .some mins => html%{ · {s!"{mins} minute read "}}
         | .none => .empty
-      pure {{
+      pure html%{
         <p class="post-meta">
-          <time class="post-date">{{formatDate md.date}}</time>
-          {{readTime}}
-          {{tagLinks md.categories}}
+          <time class="post-date">{formatDate md.date}</time>
+          {readTime}
+          {tagLinks md.categories}
         </p>
-      }}
-  pure {{
+      }
+  pure html%{
     <article class="post">
       <header>
-        <h1>{{← param "title"}}</h1>
-        {{metaHtml}}
+        <h1>{← param "title"}</h1>
+        {metaHtml}
       </header>
-      {{← param "content"}}
+      {← param "content"}
     </article>
-  }}
+  }
 
 def category : Template := do
   let category : Post.Category ← param "category"
-  pure {{
-    <h1>{{category.name}}</h1>
-    <p class="post-meta">"All posts tagged with “" {{category.name}} "”."</p>
-  }}
+  pure html%{
+    <h1>{category.name}</h1>
+    <p class="post-meta">All posts tagged with “{category.name}”.</p>
+  }
 
 def archiveEntry : Template := do
   let post : BlogPost ← param "post"
@@ -213,29 +203,29 @@ def archiveEntry : Template := do
 def homePage : Template := do
   let posts := sortedPosts (← read).site
   let entries ← posts.mapM postEntry
-  pure {{
+  pure html%{
     <div class="home">
       <section class="author-card">
         <img class="author-photo" src="static/images/bio-photo.jpg" alt="Photo of Julia Markus Himmel"/>
         <div class="author-info">
-          <h1 class="author-name">{{siteName}}</h1>
-          <p class="author-bio">"Mathematics and computer science"</p>
+          <h1 class="author-name">{siteName}</h1>
+          <p class="author-bio">Mathematics and computer science</p>
           <p class="author-links">
-            <a href="https://juliahimmel.de">"Website"</a>
-            <a href="https://github.com/TwoFX">"GitHub"</a>
-            <a rel="me" href="https://hachyderm.io/@juhi">"Mastodon"</a>
+            <a href="https://juliahimmel.de">Website</a>
+            <a href="https://github.com/TwoFX">GitHub</a>
+            <a rel="me" href="https://hachyderm.io/@juhi">Mastodon</a>
           </p>
         </div>
       </section>
       <section class="home-intro">
-        {{← param "content"}}
+        {← param "content"}
       </section>
       <section class="recent-posts">
-        <h2>"Recent posts"</h2>
-        <ul class="post-list">{{entries}}</ul>
+        <h2>Recent posts</h2>
+        <ul class="post-list">{... entries}</ul>
       </section>
     </div>
-  }}
+  }
 
 /-- The `/posts/` page: all posts, grouped by year. Replaces the old Jekyll
 "Posts by Year" archive at the same URL. -/
@@ -248,18 +238,18 @@ def postsByYear : Template := do
   for y in years do
     let yearPosts := posts.filter fun p => (dateOf p).1 == y
     let entries ← yearPosts.mapM postEntry
-    sections := sections ++ {{
+    sections := sections ++ html%{
       <section class="year-group">
-        <h2 id=s!"{y}">{{toString y}}</h2>
-        <ul class="post-list">{{entries}}</ul>
+        <h2 id={s!"{y}"}>{toString y}</h2>
+        <ul class="post-list">{... entries}</ul>
       </section>
-    }}
-  pure {{
+    }
+  pure html%{
     <article class="page">
-      <h1 class="page-title">{{← param "title"}}</h1>
-      {{sections}}
+      <h1 class="page-title">{← param "title"}</h1>
+      {sections}
     </article>
-  }}
+  }
 
 /-- The `/tags/` page: all posts, grouped by tag. Replaces the old Jekyll
 "Posts by Tag" archive at the same URL; the `id` attributes of the headers
@@ -272,18 +262,18 @@ def tagsPage : Template := do
   for tag in tags do
     let tagPosts := posts.filter fun p => (tagsOf p).contains tag
     let entries ← tagPosts.mapM postEntry
-    sections := sections ++ {{
+    sections := sections ++ html%{
       <section class="tag-group">
-        <h2 id={{tag.slug}}>{{tag.name}}</h2>
-        <ul class="post-list">{{entries}}</ul>
+        <h2 id={tag.slug}>{tag.name}</h2>
+        <ul class="post-list">{... entries}</ul>
       </section>
-    }}
-  pure {{
+    }
+  pure html%{
     <article class="page">
-      <h1 class="page-title">{{← param "title"}}</h1>
-      {{sections}}
+      <h1 class="page-title">{← param "title"}</h1>
+      {sections}
     </article>
-  }}
+  }
 
 /-! ## The theme -/
 
