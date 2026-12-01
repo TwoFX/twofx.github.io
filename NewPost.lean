@@ -16,7 +16,7 @@ import Lean.Data.Json
 
 open Std.Time
 
-def defaultAuthor : String := "Julia Markus Himmel"
+def defaultAuthor : String := "Julia Himmel"
 
 /-! # Small helpers -/
 

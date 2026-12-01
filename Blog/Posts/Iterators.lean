@@ -13,7 +13,7 @@ set_option pp.rawOnError true
 #doc (Post) "Lean has iterators now" =>
 
 %%%
-authors := ["Julia Markus Himmel"]
+authors := ["Julia Himmel"]
 date := {year := 2025, month := 6, day := 12}
 categories := [lean, humanEvalLean]
 %%%

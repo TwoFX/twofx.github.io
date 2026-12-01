@@ -9,7 +9,7 @@ set_option pp.rawOnError true
 #doc (Post) "Floats in Lean 4.33" =>
 
 %%%
-authors := ["Julia Markus Himmel"]
+authors := ["Julia Himmel"]
 date := {year := 2026, month := 6, day := 19}
 categories := [lean, floats]
 %%%

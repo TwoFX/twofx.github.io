@@ -5,12 +5,12 @@ open Lean (Html)
 
 namespace Blog.SiteTheme
 
-def siteName : String := "Julia Markus Himmel"
+def siteName : String := "Julia Himmel"
 
 def siteUrl : String := "https://juliahimmel.de"
 
 def siteDescription : String :=
-  "Julia Markus Himmel's blog, mostly about formal verification, " ++
+  "Julia Himmel's blog, mostly about formal verification, " ++
   "in particular in the programming language Lean."
 
 /-! ## Helpers for working with the posts of the site -/
@@ -145,7 +145,7 @@ def primary : Template := do
             <a href="https://github.com/TwoFX">GitHub</a> · <a rel="me" href="https://hachyderm.io/@juhi">Mastodon</a> · <a href={s!"{siteUrl}/feed.xml"}>Feed</a>
           </p>
           <p>
-            © Julia Markus Himmel. Built with <a href="https://lean-lang.org/">Lean</a> and <a href="https://verso.lean-lang.org/">Verso</a>.
+            © Julia Himmel. Built with <a href="https://lean-lang.org/">Lean</a> and <a href="https://verso.lean-lang.org/">Verso</a>.
           </p>
         </footer>
       </body>
@@ -206,7 +206,7 @@ def homePage : Template := do
   pure html%{
     <div class="home">
       <section class="author-card">
-        <img class="author-photo" src="static/images/bio-photo.jpg" alt="Photo of Julia Markus Himmel"/>
+        <img class="author-photo" src="static/images/bio-photo.jpg" alt="Photo of Julia Himmel"/>
         <div class="author-info">
           <h1 class="author-name">{siteName}</h1>
           <p class="author-bio">Mathematics and computer science</p>

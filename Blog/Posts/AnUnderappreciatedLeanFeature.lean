@@ -15,7 +15,7 @@ set_option pp.rawOnError true
 #doc (Post) "An underappreciated Lean feature" =>
 
 %%%
-authors := ["Julia Markus Himmel"]
+authors := ["Julia Himmel"]
 date := {year := 2026, month := 7, day := 14}
 categories := [Blog.Tag.lean]
 %%%

@@ -9,7 +9,7 @@ set_option pp.rawOnError true
 #doc (Post) "Freyd-Mitchell and Gabriel-Popescu" =>
 
 %%%
-authors := ["Julia Markus Himmel"]
+authors := ["Julia Himmel"]
 date := {year := 2025, month := 6, day := 21}
 categories := [lean, mathlib]
 %%%

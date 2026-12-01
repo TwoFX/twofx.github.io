@@ -14,7 +14,7 @@ set_option pp.rawOnError true
 #doc (Post) "My first verified (imperative) program" =>
 
 %%%
-authors := ["Julia Markus Himmel"]
+authors := ["Julia Himmel"]
 date := {year := 2025, month := 7, day := 6}
 categories := [lean, humanEvalLean]
 %%%

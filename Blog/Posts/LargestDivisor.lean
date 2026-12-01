@@ -13,7 +13,7 @@ set_option pp.rawOnError true
 #doc (Post) "The largest divisor" =>
 
 %%%
-authors := ["Julia Markus Himmel"]
+authors := ["Julia Himmel"]
 date := {year := 2025, month := 6, day := 9}
 categories := [lean, humanEvalLean]
 %%%
